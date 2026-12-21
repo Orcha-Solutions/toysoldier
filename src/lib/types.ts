@@ -23,6 +23,7 @@ export interface Product {
   caliber: string | null;
   image_url: string | null;
   images: string[];
+  youtube_url: string | null;
   specs: string[];
   includes: string[];
   featured: boolean;

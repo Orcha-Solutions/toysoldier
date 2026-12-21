@@ -102,6 +102,9 @@ export async function POST(request: Request) {
     const images = sanitizeStringList(body.images, 10);
     const image_url =
       images[0] ?? (body.image_url ? String(body.image_url).trim() : null);
+    const youtube_url = body.youtube_url
+      ? String(body.youtube_url).trim()
+      : null;
     const specs = sanitizeStringList(body.specs);
     const includes = sanitizeStringList(body.includes);
     const featured = Boolean(body.featured);
@@ -125,6 +128,7 @@ export async function POST(request: Request) {
           caliber,
           image_url,
           images,
+          youtube_url,
           specs,
           includes,
           featured,
@@ -145,8 +149,8 @@ export async function POST(request: Request) {
 
     const { rows } = await auth.pool.query(
       `INSERT INTO public.products
-         (sku, name, slug, category, description, price, stock, fps, caliber, image_url, images, specs, includes, featured, is_active, arrival_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13::jsonb, $14, $15, $16::date)
+         (sku, name, slug, category, description, price, stock, fps, caliber, image_url, images, youtube_url, specs, includes, featured, is_active, arrival_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14::jsonb, $15, $16, $17::date)
        RETURNING *`,
       [
         sku,
@@ -160,6 +164,7 @@ export async function POST(request: Request) {
         caliber,
         image_url,
         JSON.stringify(images),
+        youtube_url,
         JSON.stringify(specs),
         JSON.stringify(includes),
         featured,

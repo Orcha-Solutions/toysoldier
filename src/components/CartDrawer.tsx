@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
+import { ProductVisual } from "@/components/ProductVisual";
 import { formatPHP } from "@/lib/format";
 
 export function CartDrawer({
@@ -153,57 +154,71 @@ export function CartDrawer({
             </div>
           ) : step === "cart" ? (
             <div className="space-y-4">
-              {items.map(({ product, quantity }) => (
-                <div
-                  key={product.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-zinc-800/90 bg-zinc-950/80 p-3.5"
-                >
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold tracking-widest text-red-500 uppercase">
-                      {product.category}
-                    </span>
-                    <h4 className="truncate text-sm font-bold text-white">
-                      {product.name}
-                    </h4>
-                    <p className="mt-0.5 text-xs text-zinc-400">
-                      {formatPHP(product.price)} each
-                    </p>
-                    <div className="mt-3 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(product.id, quantity - 1)}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-red-500 hover:text-white cursor-pointer"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="w-7 text-center text-xs font-bold text-white">
-                        {quantity}
+              {items.map(({ product, quantity }) => {
+                const thumbUrl =
+                  product.images?.[0] ?? product.image_url ?? null;
+
+                return (
+                  <div
+                    key={product.id}
+                    className="flex items-start gap-3 rounded-xl border border-zinc-800/90 bg-zinc-950/80 p-3.5"
+                  >
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
+                      <ProductVisual
+                        imageUrl={thumbUrl}
+                        name={product.name}
+                        category={product.category}
+                        className="h-full w-full"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[10px] font-bold tracking-widest text-red-500 uppercase">
+                        {product.category}
+                      </span>
+                      <h4 className="truncate text-sm font-bold text-white">
+                        {product.name}
+                      </h4>
+                      <p className="mt-0.5 text-xs text-zinc-400">
+                        {formatPHP(product.price)} each
+                      </p>
+                      <div className="mt-2.5 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(product.id, quantity - 1)}
+                          className="flex h-7 w-7 items-center justify-center rounded border border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-red-500 hover:text-white cursor-pointer"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="w-7 text-center text-xs font-bold text-white">
+                          {quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(product.id, quantity + 1)}
+                          disabled={quantity >= product.stock}
+                          className="flex h-7 w-7 items-center justify-center rounded border border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-red-500 hover:text-white disabled:opacity-40 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <span className="text-sm font-black text-white">
+                        {formatPHP(product.price * quantity)}
                       </span>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(product.id, quantity + 1)}
-                        disabled={quantity >= product.stock}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-red-500 hover:text-white disabled:opacity-40 cursor-pointer"
+                        onClick={() => removeItem(product.id)}
+                        className="text-zinc-500 hover:text-red-500 cursor-pointer"
+                        aria-label={`Remove ${product.name}`}
                       >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <span className="text-sm font-black text-white">
-                      {formatPHP(product.price * quantity)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeItem(product.id)}
-                      className="text-zinc-500 hover:text-red-500 cursor-pointer"
-                      aria-label={`Remove ${product.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <form id="checkout-form" onSubmit={handleCheckout} className="space-y-4">

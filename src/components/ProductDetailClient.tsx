@@ -1,25 +1,35 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ShoppingCart,
-  ShieldCheck,
-  Truck,
-  Crosshair,
   Plus,
   Minus,
   Check,
+  Sparkles,
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { formatPHP } from "@/lib/format";
 import { isNewArrival } from "@/lib/arrival";
+import { getYouTubeEmbedUrl } from "@/lib/youtube";
 import { useCart } from "@/components/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { ProductVisual } from "@/components/ProductVisual";
+import { Footer } from "@/components/Footer";
+
+function sanitizeDescriptionHtml(raw: string): string {
+  return raw
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/\son\w+="[^"]*"/gi, "")
+    .replace(/\son\w+='[^']*'/gi, "");
+}
 
 export function ProductDetailClient({ product }: { product: Product }) {
   const router = useRouter();
@@ -33,10 +43,29 @@ export function ProductDetailClient({ product }: { product: Product }) {
       ? [product.image_url]
       : [];
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const outOfStock = product.stock <= 0;
   const lowStock = product.stock > 0 && product.stock <= 5;
   const activeImage = gallery[selectedImageIdx] ?? null;
+  const youtubeEmbedUrl = getYouTubeEmbedUrl(product.youtube_url);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxOpen(false);
+      } else if (e.key === "ArrowLeft" && gallery.length > 1) {
+        setSelectedImageIdx(
+          (prev) => (prev - 1 + gallery.length) % gallery.length
+        );
+      } else if (e.key === "ArrowRight" && gallery.length > 1) {
+        setSelectedImageIdx((prev) => (prev + 1) % gallery.length);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [lightboxOpen, gallery.length]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#070709]">
@@ -55,7 +84,12 @@ export function ProductDetailClient({ product }: { product: Product }) {
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2">
           {/* Product Gallery */}
           <div className="space-y-3">
-            <div className="overflow-hidden rounded-2xl border border-zinc-800/90 bg-[#0d0d11]">
+            <div
+              onClick={() => activeImage && setLightboxOpen(true)}
+              className={`group relative overflow-hidden rounded-2xl border border-zinc-800/90 bg-[#0d0d11] ${
+                activeImage ? "cursor-zoom-in" : ""
+              }`}
+            >
               <ProductVisual
                 imageUrl={activeImage}
                 name={product.name}
@@ -87,6 +121,23 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 ))}
               </div>
             )}
+
+            {youtubeEmbedUrl && (
+              <div className="overflow-hidden rounded-2xl border border-zinc-800/90 bg-[#0d0d11]">
+                <div className="border-b border-zinc-800/80 px-4 py-2.5 text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
+                  Product Video
+                </div>
+                <div className="aspect-video w-full bg-black">
+                  <iframe
+                    src={youtubeEmbedUrl}
+                    title={`${product.name} video`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full border-0"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Product Info */}
@@ -100,7 +151,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   SKU: {product.sku}
                 </span>
                 {isNewArrival(product.arrival_date) && (
-                  <span className="rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase">
+                  <span className="badge-sparkle inline-flex items-center gap-1 rounded bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-white uppercase">
+                    <Sparkles className="h-3 w-3 animate-pulse" />
                     New Arrival
                   </span>
                 )}
@@ -136,29 +188,28 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 </span>
               </div>
 
-              <p className="mt-5 text-sm leading-relaxed text-zinc-300">
-                {product.description}
-              </p>
-
-              {/* Specs Grid */}
-              <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-xs">
-                <div>
-                  <span className="block text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
-                    Muzzle Velocity
-                  </span>
-                  <span className="mt-0.5 block text-sm font-bold text-white">
-                    {product.fps ? `${product.fps} FPS` : "N/A"}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
-                    Caliber / Spec
-                  </span>
-                  <span className="mt-0.5 block text-sm font-bold text-white">
-                    {product.caliber || "Standard"}
-                  </span>
-                </div>
-              </div>
+              {/* Specs Grid (hidden for Attachments and Gear) */}
+              {product.category !== "Attachments" &&
+                product.category !== "Gear" && (
+                  <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-xs">
+                    <div>
+                      <span className="block text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
+                        Muzzle Velocity
+                      </span>
+                      <span className="mt-0.5 block text-sm font-bold text-white">
+                        {product.fps ? `${product.fps} FPS` : "N/A"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
+                        Caliber / Spec
+                      </span>
+                      <span className="mt-0.5 block text-sm font-bold text-white">
+                        {product.caliber || "Standard"}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
               {/* Specs List */}
               {product.specs && product.specs.length > 0 && (
@@ -197,6 +248,21 @@ export function ProductDetailClient({ product }: { product: Product }) {
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {/* Description placed below In The Box / Includes */}
+              {product.description && (
+                <div className="mt-6 border-t border-zinc-800/80 pt-5">
+                  <h2 className="text-xs font-bold tracking-wider text-zinc-400 uppercase">
+                    Description
+                  </h2>
+                  <div
+                    className="mt-2 text-sm leading-relaxed text-zinc-300 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2"
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeDescriptionHtml(product.description),
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -240,35 +306,75 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   <span>{outOfStock ? "Sold Out" : "Add to Cart"}</span>
                 </button>
               </div>
-
-              <div className="mt-5 grid grid-cols-3 gap-2 text-[11px] text-zinc-400">
-                <div className="flex items-center gap-1.5">
-                  <Crosshair className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                  <span>Chrono Tested</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Truck className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                  <span>Fast PH Shipping</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                  <span>90-Day Warranty</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
       </main>
 
-      <footer className="border-t border-zinc-900 bg-black py-8">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 text-xs text-zinc-500 sm:px-6 lg:px-8">
-          <p>
-            © {new Date().getFullYear()}{" "}
-            <span className="font-bold text-white">TOY SOLDIER</span> Airsoft
-            Shop. All rights reserved.
-          </p>
+      <Footer />
+
+      {/* Image Lightbox Modal */}
+      {lightboxOpen && activeImage && (
+        <div
+          onClick={() => setLightboxOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Close enlarged image"
+            className="absolute top-4 right-4 z-10 rounded-lg border border-zinc-700 bg-zinc-900/90 p-2 text-zinc-200 hover:border-red-500 hover:text-white cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedImageIdx(
+                    (prev) => (prev - 1 + gallery.length) % gallery.length
+                  );
+                }}
+                aria-label="Previous image"
+                className="absolute left-4 z-10 rounded-lg border border-zinc-700 bg-zinc-900/90 p-2.5 text-zinc-200 hover:border-red-500 hover:text-white cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedImageIdx((prev) => (prev + 1) % gallery.length);
+                }}
+                aria-label="Next image"
+                className="absolute right-4 z-10 rounded-lg border border-zinc-700 bg-zinc-900/90 p-2.5 text-zinc-200 hover:border-red-500 hover:text-white cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[90vh] max-w-[90vw] flex-col items-center"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activeImage}
+              alt={product.name}
+              className="max-h-[85vh] max-w-full rounded-xl border border-zinc-800 object-contain shadow-2xl"
+            />
+            {gallery.length > 1 && (
+              <span className="mt-3 rounded-full bg-zinc-900/90 px-3 py-1 text-xs font-bold text-zinc-300">
+                {selectedImageIdx + 1} / {gallery.length}
+              </span>
+            )}
+          </div>
         </div>
-      </footer>
+      )}
     </div>
   );
 }

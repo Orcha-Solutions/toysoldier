@@ -39,6 +39,10 @@ export function normalizeProduct(row: Record<string, unknown>): Product {
     ),
     image_url: images[0] ?? fallbackImage,
     images: images.length > 0 ? images : fallbackImage ? [fallbackImage] : [],
+    youtube_url:
+      typeof row.youtube_url === "string" && row.youtube_url.trim()
+        ? row.youtube_url.trim()
+        : null,
     specs: toStringArray(row.specs),
     includes: toStringArray(row.includes),
   };

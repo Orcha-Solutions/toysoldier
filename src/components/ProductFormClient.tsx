@@ -12,8 +12,10 @@ import {
   ImagePlus,
   ListChecks,
   PackageCheck,
+  Video,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import { isNewArrival, toDateInputValue } from "@/lib/arrival";
 import {
   PRODUCT_CATEGORIES,
@@ -93,6 +95,9 @@ export function ProductFormClient({
     return [];
   });
   const [newPhotoUrl, setNewPhotoUrl] = useState("");
+  const [youtubeUrl, setYoutubeUrl] = useState(
+    initialProduct?.youtube_url ?? ""
+  );
 
   // Specs JSON list array
   const [specs, setSpecs] = useState<string[]>(initialProduct?.specs ?? []);
@@ -152,6 +157,9 @@ export function ProductFormClient({
         throw new Error("Please enter a valid non-negative price.");
       }
 
+      const showBallistics =
+        category !== "Attachments" && category !== "Gear";
+
       const payload = {
         sku,
         name,
@@ -159,10 +167,11 @@ export function ProductFormClient({
         description,
         price: parsedPrice,
         stock: Number(stock),
-        fps: fps ? Number(fps) : null,
-        caliber: caliber || null,
+        fps: showBallistics && fps ? Number(fps) : null,
+        caliber: showBallistics ? caliber || null : null,
         images: cleanImages,
         image_url: cleanImages[0] ?? null,
+        youtube_url: youtubeUrl.trim() || null,
         specs: cleanSpecs,
         includes: cleanIncludes,
         featured,
@@ -314,42 +323,45 @@ export function ProductFormClient({
                 />
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
-                  FPS
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={fps}
-                  onChange={(e) => setFps(e.target.value)}
-                  placeholder="370"
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
-                />
-              </div>
+              {category !== "Attachments" && category !== "Gear" && (
+                <>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
+                      FPS
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={fps}
+                      onChange={(e) => setFps(e.target.value)}
+                      placeholder="370"
+                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
+                    />
+                  </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
-                  Caliber / Spec
-                </label>
-                <input
-                  value={caliber}
-                  onChange={(e) => setCaliber(e.target.value)}
-                  placeholder="6mm BB"
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
-                />
-              </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
+                      Caliber / Spec
+                    </label>
+                    <input
+                      value={caliber}
+                      onChange={(e) => setCaliber(e.target.value)}
+                      placeholder="6mm BB"
+                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
+                    />
+                  </div>
+                </>
+              )}
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
                 Description
               </label>
-              <textarea
-                rows={3}
+              <RichTextEditor
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
+                onChange={setDescription}
+                placeholder="Write product overview, build highlights, and field notes..."
               />
             </div>
 
@@ -422,6 +434,21 @@ export function ProductFormClient({
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* YouTube Video Link */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+              <label className="mb-2 inline-flex items-center gap-2 text-xs font-bold tracking-wider text-zinc-300 uppercase">
+                <Video className="h-4 w-4 text-red-500" />
+                YouTube Video Link (Optional)
+              </label>
+              <input
+                type="url"
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:border-red-500 focus:outline-none"
+              />
             </div>
 
             {/* Specs JSON List Array */}

@@ -6,10 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   Search,
   ShoppingCart,
-  ShieldCheck,
-  Truck,
-  Crosshair,
   Database,
+  Sparkles,
 } from "lucide-react";
 import { PRODUCT_CATEGORIES, type Product } from "@/lib/types";
 import { formatPHP } from "@/lib/format";
@@ -17,7 +15,9 @@ import { isNewArrival } from "@/lib/arrival";
 import { useCart } from "@/components/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
+import { HeroCarousel } from "@/components/HeroCarousel";
 import { ProductVisual } from "@/components/ProductVisual";
+import { Footer } from "@/components/Footer";
 
 interface StorefrontClientProps {
   initialProducts: Product[];
@@ -79,80 +79,11 @@ export function StorefrontClient({
       <Navbar />
       <CartDrawer onOrderSuccess={() => router.refresh()} />
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-red-950/60 bg-gradient-to-b from-[#130608] via-[#09090c] to-[#070709] bg-tactical-grid">
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-red-600/15 blur-[120px]" />
-
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-red-600/40 bg-red-950/40 px-3.5 py-1 text-[11px] font-bold tracking-[0.2em] text-red-400 uppercase">
-              <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
-              Tactical Airsoft Armory
-            </div>
-            <h1 className="mt-5 text-4xl font-black tracking-tight text-white uppercase sm:text-6xl">
-              Dominate the Field with{" "}
-              <span className="text-red-500">Toy Soldier</span>
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
-              Competition-grade AEGs, gas blowback sidearms, rugged plate
-              carriers, and precision optics—engineered for reliability on every
-              skirmish.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <a
-                href="#catalog"
-                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-6 py-3.5 text-xs font-bold tracking-widest text-white uppercase shadow-[0_0_25px_rgba(220,38,38,0.4)] transition-all hover:bg-red-500"
-              >
-                <Crosshair className="h-4 w-4" />
-                Browse Armory
-              </a>
-            </div>
-          </div>
-
-          {/* Trust Strip */}
-          <div className="mt-12 grid grid-cols-1 gap-4 border-t border-zinc-800/80 pt-8 sm:grid-cols-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-900/60 bg-red-950/30 text-red-500">
-                <Crosshair className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold tracking-wider text-white uppercase">
-                  Chrono Tested
-                </p>
-                <p className="text-xs text-zinc-500">
-                  Every replica inspected before dispatch
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-900/60 bg-red-950/30 text-red-500">
-                <Truck className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold tracking-wider text-white uppercase">
-                  Rapid Dispatch
-                </p>
-                <p className="text-xs text-zinc-500">
-                  Same-day shipping on in-stock gear
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-900/60 bg-red-950/30 text-red-500">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold tracking-wider text-white uppercase">
-                  90-Day Armory Warranty
-                </p>
-                <p className="text-xs text-zinc-500">
-                  Backed by Toy Soldier tech support
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroCarousel
+        products={initialProducts}
+        onFilterCategory={(cat) => setSelectedCategory(cat)}
+        onAddToCart={(product) => addItem(product, 1)}
+      />
 
       {/* Catalog Section */}
       <main
@@ -186,12 +117,15 @@ export function StorefrontClient({
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-bold tracking-wider uppercase transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold tracking-wider uppercase transition-all cursor-pointer ${
                     active
                       ? "bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.35)]"
                       : "border border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-red-600/50 hover:text-white"
                   }`}
                 >
+                  {cat === "New Arrivals" && (
+                    <Sparkles className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+                  )}
                   {cat}
                 </button>
               );
@@ -262,7 +196,8 @@ export function StorefrontClient({
                     />
                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                       {isNewArrival(product.arrival_date) && (
-                        <span className="rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase">
+                        <span className="badge-sparkle inline-flex items-center gap-1 rounded bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase">
+                          <Sparkles className="h-3 w-3 animate-pulse" />
                           New Arrival
                         </span>
                       )}
@@ -280,21 +215,21 @@ export function StorefrontClient({
                   </Link>
 
                   <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-center justify-between text-[11px] font-bold tracking-wider uppercase">
+                    <Link href={`/products/${product.slug}`}>
+                      <h3 className="text-lg font-bold text-white transition-colors group-hover:text-red-400">
+                        {product.name}
+                      </h3>
+                    </Link>
+
+                    <div className="mt-1 flex items-center justify-between text-[11px] font-bold tracking-wider uppercase">
                       <span className="text-red-500">{product.category}</span>
                       <span className="font-mono text-zinc-500">
                         {product.sku}
                       </span>
                     </div>
 
-                    <Link href={`/products/${product.slug}`}>
-                      <h3 className="mt-1.5 text-lg font-bold text-white transition-colors group-hover:text-red-400">
-                        {product.name}
-                      </h3>
-                    </Link>
-
                     <p className="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-zinc-400">
-                      {product.description}
+                      {product.description.replace(/<[^>]+>/g, " ").trim()}
                     </p>
 
                     <div className="mt-5 flex items-center justify-between border-t border-zinc-800/80 pt-4">
@@ -337,16 +272,7 @@ export function StorefrontClient({
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-900 bg-black py-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-zinc-500 sm:flex-row sm:px-6 lg:px-8">
-          <p>
-            © {new Date().getFullYear()}{" "}
-            <span className="font-bold text-white">TOY SOLDIER</span> Airsoft
-            Shop. All rights reserved.
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

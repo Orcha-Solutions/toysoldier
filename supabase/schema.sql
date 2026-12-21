@@ -48,6 +48,7 @@ create table if not exists public.products (
   caliber text default '6mm BB',
   image_url text,
   images jsonb not null default '[]'::jsonb,
+  youtube_url text,
   specs jsonb not null default '[]'::jsonb,
   includes jsonb not null default '[]'::jsonb,
   featured boolean not null default false,

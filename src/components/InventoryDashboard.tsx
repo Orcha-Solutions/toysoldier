@@ -13,6 +13,12 @@ import {
   Search,
   ShoppingCart,
   TrendingUp,
+  Sparkles,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { formatPHP } from "@/lib/format";
 import { isNewArrival } from "@/lib/arrival";
@@ -39,6 +45,9 @@ const ORDER_STATUSES: OrderStatus[] = [
   "cancelled",
 ];
 
+type SortKey = "sku" | "name" | "category" | "price" | "stock" | "is_active";
+type SortDir = "asc" | "desc";
+
 function parseTab(param: string | null): AdminNavSection {
   if (param === "inventory" || param === "reports" || param === "dashboard") {
     return param;
@@ -61,6 +70,10 @@ export function InventoryDashboard({
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const stats = useMemo(() => {
     const totalSkus = products.length;
@@ -110,7 +123,7 @@ export function InventoryDashboard({
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       const catMatch =
         categoryFilter === "All" || p.category === categoryFilter;
       const qMatch =
@@ -119,7 +132,46 @@ export function InventoryDashboard({
         p.sku.toLowerCase().includes(q);
       return catMatch && qMatch;
     });
-  }, [products, search, categoryFilter]);
+
+    return [...list].sort((a, b) => {
+      const dir = sortDir === "asc" ? 1 : -1;
+      if (sortKey === "price" || sortKey === "stock") {
+        return (a[sortKey] - b[sortKey]) * dir;
+      }
+      if (sortKey === "is_active") {
+        return (Number(a.is_active) - Number(b.is_active)) * dir;
+      }
+      return String(a[sortKey]).localeCompare(String(b[sortKey])) * dir;
+    });
+  }, [products, search, categoryFilter, sortKey, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedProducts = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredProducts.slice(start, start + pageSize);
+  }, [filteredProducts, safePage, pageSize]);
+
+  const handleSort = (key: SortKey) => {
+    setPage(1);
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  };
+
+  const renderSortIcon = (key: SortKey) => {
+    if (sortKey !== key) {
+      return <ArrowUpDown className="h-3.5 w-3.5 text-zinc-600" />;
+    }
+    return sortDir === "asc" ? (
+      <ArrowUp className="h-3.5 w-3.5 text-red-500" />
+    ) : (
+      <ArrowDown className="h-3.5 w-3.5 text-red-500" />
+    );
+  };
 
   const handleQuickStock = async (product: Product, delta: number) => {
     const nextStock = Math.max(0, product.stock + delta);
@@ -335,23 +387,46 @@ export function InventoryDashboard({
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />
               <input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Filter by SKU or product name..."
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2 pr-4 pl-9 text-sm text-white placeholder-zinc-500 focus:border-red-500 focus:outline-none"
               />
             </div>
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs font-bold tracking-wider text-zinc-300 uppercase focus:border-red-500 focus:outline-none"
-            >
-              <option value="All">All Categories</option>
-              {PRODUCT_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-2.5">
+              <select
+                value={categoryFilter}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs font-bold tracking-wider text-zinc-300 uppercase focus:border-red-500 focus:outline-none"
+              >
+                <option value="All">All Categories</option>
+                {PRODUCT_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                aria-label="Rows per page"
+                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-bold tracking-wider text-zinc-300 uppercase focus:border-red-500 focus:outline-none"
+              >
+                {[5, 10, 25, 50].map((size) => (
+                  <option key={size} value={size}>
+                    {size} / page
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Inventory Table */}
@@ -359,17 +434,65 @@ export function InventoryDashboard({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-800 bg-zinc-950/80 text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
                 <tr>
-                  <th className="px-4 py-3.5">SKU</th>
-                  <th className="px-4 py-3.5">Product</th>
-                  <th className="px-4 py-3.5">Category</th>
-                  <th className="px-4 py-3.5">Price</th>
-                  <th className="px-4 py-3.5">Stock</th>
-                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("sku")}
+                      className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
+                    >
+                      SKU {renderSortIcon("sku")}
+                    </button>
+                  </th>
+                  <th className="px-4 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("name")}
+                      className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
+                    >
+                      Product {renderSortIcon("name")}
+                    </button>
+                  </th>
+                  <th className="px-4 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("category")}
+                      className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
+                    >
+                      Category {renderSortIcon("category")}
+                    </button>
+                  </th>
+                  <th className="px-4 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("price")}
+                      className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
+                    >
+                      Price {renderSortIcon("price")}
+                    </button>
+                  </th>
+                  <th className="px-4 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("stock")}
+                      className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
+                    >
+                      Stock {renderSortIcon("stock")}
+                    </button>
+                  </th>
+                  <th className="px-4 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("is_active")}
+                      className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
+                    >
+                      Status {renderSortIcon("is_active")}
+                    </button>
+                  </th>
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/70">
-                {filteredProducts.map((product) => (
+                {paginatedProducts.map((product) => (
                   <tr
                     key={product.id}
                     className="hover:bg-zinc-900/40 transition-colors"
@@ -383,7 +506,8 @@ export function InventoryDashboard({
                           {product.name}
                         </span>
                         {isNewArrival(product.arrival_date) && (
-                          <span className="rounded bg-emerald-600/20 border border-emerald-600/40 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-400">
+                          <span className="badge-sparkle inline-flex items-center gap-1 rounded bg-gradient-to-r from-emerald-600 to-teal-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                            <Sparkles className="h-2.5 w-2.5 animate-pulse" />
                             New Arrival
                           </span>
                         )}
@@ -462,6 +586,64 @@ export function InventoryDashboard({
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Pagination Controls */}
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 text-xs text-zinc-400 sm:flex-row">
+            <p>
+              Showing{" "}
+              <span className="font-bold text-white">
+                {filteredProducts.length === 0
+                  ? 0
+                  : (safePage - 1) * pageSize + 1}
+              </span>
+              –
+              <span className="font-bold text-white">
+                {Math.min(safePage * pageSize, filteredProducts.length)}
+              </span>{" "}
+              of{" "}
+              <span className="font-bold text-white">
+                {filteredProducts.length}
+              </span>{" "}
+              products
+            </p>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-bold uppercase text-zinc-300 hover:border-red-600/60 hover:text-white disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Prev
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPage(p)}
+                  className={`h-8 min-w-8 rounded-lg px-2 text-xs font-bold cursor-pointer ${
+                    p === safePage
+                      ? "bg-red-600 text-white"
+                      : "border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-bold uppercase text-zinc-300 hover:border-red-600/60 hover:text-white disabled:opacity-40 cursor-pointer"
+              >
+                Next
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       )}

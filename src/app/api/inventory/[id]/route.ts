@@ -40,6 +40,10 @@ export async function PATCH(
   } else if (body.image_url !== undefined) {
     updates.image_url = body.image_url ? String(body.image_url).trim() : null;
   }
+  if (body.youtube_url !== undefined)
+    updates.youtube_url = body.youtube_url
+      ? String(body.youtube_url).trim()
+      : null;
   if (body.specs !== undefined) updates.specs = sanitizeStringList(body.specs);
   if (body.includes !== undefined)
     updates.includes = sanitizeStringList(body.includes);

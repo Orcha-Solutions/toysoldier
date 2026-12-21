@@ -27,6 +27,37 @@ body {
   background-size: 36px 36px;
 }
 
+/* Sparkling shimmer animation for New Arrival badges */
+@keyframes ts-sparkle-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+.badge-sparkle {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55), 0 0 4px rgba(255, 255, 255, 0.35);
+}
+
+.badge-sparkle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  animation: ts-sparkle-sweep 2.2s infinite ease-in-out;
+  pointer-events: none;
+}
+
 /* =========================================================
    Light Mode: White & Orange Theme
    ========================================================= */

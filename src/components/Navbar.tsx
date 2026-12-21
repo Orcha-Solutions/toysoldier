@@ -20,52 +20,8 @@ export function Navbar() {
             <span className="block text-lg font-black tracking-wider text-white uppercase">
               TOY <span className="text-red-500">SOLDIER</span>
             </span>
-            <span className="block text-[10px] font-medium tracking-[0.25em] text-zinc-400 uppercase">
-              Airsoft Armory
-            </span>
           </div>
         </Link>
-
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-300">
-          <a href="#catalog" className="hover:text-red-500 transition-colors">
-            Armory
-          </a>
-          <a
-            href="#catalog"
-            onClick={() =>
-              window.dispatchEvent(
-                new CustomEvent("ts-filter-category", { detail: "AEG" })
-              )
-            }
-            className="hover:text-red-500 transition-colors"
-          >
-            AEG
-          </a>
-          <a
-            href="#catalog"
-            onClick={() =>
-              window.dispatchEvent(
-                new CustomEvent("ts-filter-category", { detail: "GBB" })
-              )
-            }
-            className="hover:text-red-500 transition-colors"
-          >
-            GBB
-          </a>
-          <a
-            href="#catalog"
-            onClick={() =>
-              window.dispatchEvent(
-                new CustomEvent("ts-filter-category", {
-                  detail: "Gear",
-                })
-              )
-            }
-            className="hover:text-red-500 transition-colors"
-          >
-            Gear
-          </a>
-        </nav>
 
         <div className="flex items-center gap-3">
           <ThemeToggle />

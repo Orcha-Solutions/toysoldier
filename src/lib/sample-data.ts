@@ -17,6 +17,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "6mm BB",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "Adjustable Hop-up System for Increased Accuracy",
       "Full Metal Body Construction",
@@ -47,6 +48,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "6mm BB",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "Stamped Steel Receiver",
       "M-LOK Tactical Handguard",
@@ -73,6 +75,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "6mm BB",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "Programmable HPA Engine",
       "6.03mm Tightbore Inner Barrel",
@@ -99,6 +102,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "6mm BB",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "CNC Aluminum Slide",
       "20mm Underbarrel Accessory Rail",
@@ -125,6 +129,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "6mm BB",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "Skeletonized Match Trigger",
       "Fiber-Optic Front Sight",
@@ -151,6 +156,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "One Size",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "500D Cordura Nylon",
       "Laser-Cut MOLLE Webbing",
@@ -177,6 +183,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "One Size",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "800 FPS Impact-Rated Steel Mesh",
       "Breathable Padded Cheek Sides",
@@ -203,6 +210,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "20mm Picatinny",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "2 MOA Red Dot Reticle",
       "11 Brightness Settings",
@@ -229,6 +237,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "14mm CCW",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "Dual UV + Muzzle Flash LEDs",
       "Up to 35 RPS Support",
@@ -255,6 +264,7 @@ export const SAMPLE_PRODUCTS: Product[] = [
     caliber: "6mm BB",
     image_url: null,
     images: [],
+    youtube_url: null,
     specs: [
       "5.95mm +/- 0.01mm Precision",
       "Double-Polished Seamless Finish",
