@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   Mail,
   Copy,
+  Calendar,
 } from "lucide-react";
 import { formatPHP } from "@/lib/format";
 import { isNewArrival } from "@/lib/arrival";
@@ -96,6 +97,10 @@ export function InventoryDashboard({
     }
   };
 
+  // Dashboard date range filter
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+
   // Mini CMS state
   const [cmsForm, setCmsForm] = useState<SiteSettings>(initialSettings);
   const [cmsSaving, setCmsSaving] = useState(false);
@@ -109,15 +114,60 @@ export function InventoryDashboard({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const applyPreset = (days: number | "month" | "all") => {
+    if (days === "all") {
+      setDateFrom("");
+      setDateTo("");
+      return;
+    }
+    const now = new Date();
+    const toStr = now.toISOString().slice(0, 10);
+    if (days === "month") {
+      const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      setDateFrom(firstOfMonth.toISOString().slice(0, 10));
+      setDateTo(toStr);
+      return;
+    }
+    const from = new Date(now);
+    from.setDate(from.getDate() - days);
+    setDateFrom(from.toISOString().slice(0, 10));
+    setDateTo(toStr);
+  };
+
+  const dashboardProducts = useMemo(() => {
+    if (!dateFrom && !dateTo) return products;
+    return products.filter((p) => {
+      const d = p.arrival_date?.slice(0, 10) ?? "";
+      if (!d) return false;
+      if (dateFrom && d < dateFrom) return false;
+      if (dateTo && d > dateTo) return false;
+      return true;
+    });
+  }, [products, dateFrom, dateTo]);
+
+  const dashboardOrders = useMemo(() => {
+    if (!dateFrom && !dateTo) return orders;
+    return orders.filter((o) => {
+      const d = o.created_at?.slice(0, 10) ?? "";
+      if (!d) return false;
+      if (dateFrom && d < dateFrom) return false;
+      if (dateTo && d > dateTo) return false;
+      return true;
+    });
+  }, [orders, dateFrom, dateTo]);
+
   const stats = useMemo(() => {
-    const totalSkus = products.length;
-    const totalUnits = products.reduce((s, p) => s + p.stock, 0);
-    const lowStockItems = products.filter((p) => p.stock <= 5);
-    const inventoryValue = products.reduce(
+    const totalSkus = dashboardProducts.length;
+    const totalUnits = dashboardProducts.reduce((s, p) => s + p.stock, 0);
+    const lowStockItems = dashboardProducts.filter((p) => p.stock <= 5);
+    const inventoryValue = dashboardProducts.reduce(
       (s, p) => s + p.price * p.stock,
       0
     );
     const totalRevenue = orders
+      .filter((o) => o.status !== "cancelled")
+      .reduce((s, o) => s + o.total_amount, 0);
+    const rangeRevenue = dashboardOrders
       .filter((o) => o.status !== "cancelled")
       .reduce((s, o) => s + o.total_amount, 0);
     const pendingOrders = orders.filter(
@@ -133,14 +183,15 @@ export function InventoryDashboard({
       lowStockItems,
       inventoryValue,
       totalRevenue,
+      rangeRevenue,
       pendingOrders,
       completedOrders,
     };
-  }, [products, orders]);
+  }, [dashboardProducts, dashboardOrders, orders]);
 
   const categoryBreakdown = useMemo(() => {
     return PRODUCT_CATEGORIES.map((category) => {
-      const items = products.filter((p) => p.category === category);
+      const items = dashboardProducts.filter((p) => p.category === category);
       const units = items.reduce((s, p) => s + p.stock, 0);
       const value = items.reduce((s, p) => s + p.price * p.stock, 0);
       const share =
@@ -153,7 +204,7 @@ export function InventoryDashboard({
         share,
       };
     });
-  }, [products, stats.inventoryValue]);
+  }, [dashboardProducts, stats.inventoryValue]);
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -324,6 +375,75 @@ export function InventoryDashboard({
     >
       {activeNav === "dashboard" && (
         <div className="space-y-6">
+          {/* Date Range Filter Bar */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-[#0d0d11] p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-zinc-400 uppercase mr-1">
+                <Calendar className="h-4 w-4 text-red-500" />
+                Date Range:
+              </span>
+              <button
+                type="button"
+                onClick={() => applyPreset("all")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold uppercase cursor-pointer ${
+                  !dateFrom && !dateTo
+                    ? "bg-red-600 text-white"
+                    : "border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
+                }`}
+              >
+                All Time
+              </button>
+              <button
+                type="button"
+                onClick={() => applyPreset(7)}
+                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-bold uppercase text-zinc-400 hover:border-red-600/50 hover:text-white cursor-pointer"
+              >
+                Last 7 Days
+              </button>
+              <button
+                type="button"
+                onClick={() => applyPreset(30)}
+                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-bold uppercase text-zinc-400 hover:border-red-600/50 hover:text-white cursor-pointer"
+              >
+                Last 30 Days
+              </button>
+              <button
+                type="button"
+                onClick={() => applyPreset("month")}
+                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-bold uppercase text-zinc-400 hover:border-red-600/50 hover:text-white cursor-pointer"
+              >
+                This Month
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                aria-label="Date from"
+                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-red-500 focus:outline-none"
+              />
+              <span className="text-xs text-zinc-500">to</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                aria-label="Date to"
+                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-red-500 focus:outline-none"
+              />
+              {(dateFrom || dateTo) && (
+                <button
+                  type="button"
+                  onClick={() => applyPreset("all")}
+                  className="rounded-lg border border-zinc-800 px-2.5 py-1.5 text-xs font-bold uppercase text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl border border-zinc-800 bg-[#0d0d11] p-5">
