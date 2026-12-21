@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+:root {
+  --background: #070709;
+  --foreground: #f4f4f5;
+  --accent-red: #dc2626;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Subtle tactical grid background utility */
+.bg-tactical-grid {
+  background-image:
+    linear-gradient(to right, rgba(220, 38, 38, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(220, 38, 38, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* =========================================================
+   Light Mode: White & Orange Theme
+   ========================================================= */
+html[data-theme="light"] body {
+  background: #f8fafc;
+  color: #09090b;
+}
+
+html[data-theme="light"] .bg-tactical-grid {
+  background-image:
+    linear-gradient(to right, rgba(234, 88, 12, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(234, 88, 12, 0.08) 1px, transparent 1px);
+}
+
+/* Surfaces */
+html[data-theme="light"] .bg-\[\#070709\],
+html[data-theme="light"] .bg-\[\#070709\]\/90 {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme="light"] .bg-\[\#0b0b0f\],
+html[data-theme="light"] .bg-\[\#0b0b0f\]\/95,
+html[data-theme="light"] .bg-\[\#0b0b0e\],
+html[data-theme="light"] .bg-\[\#0d0d11\] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="light"] .bg-black,
+html[data-theme="light"] .bg-zinc-950,
+html[data-theme="light"] .bg-zinc-950\/90,
+html[data-theme="light"] .bg-zinc-950\/80,
+html[data-theme="light"] .bg-zinc-950\/70,
+html[data-theme="light"] .bg-zinc-950\/60,
+html[data-theme="light"] .bg-zinc-900,
+html[data-theme="light"] .bg-zinc-900\/80 {
+  background-color: #f4f4f5 !important;
+}
+
+html[data-theme="light"] .from-\[\#130608\] {
+  --tw-gradient-from: #fff7ed !important;
+}
+html[data-theme="light"] .via-\[\#09090c\] {
+  --tw-gradient-via: #ffffff !important;
+}
+html[data-theme="light"] .to-\[\#070709\] {
+  --tw-gradient-to: #f8fafc !important;
+}
+html[data-theme="light"] .via-\[\#11090b\] {
+  --tw-gradient-via: #ffedd5 !important;
+}
+html[data-theme="light"] .to-black {
+  --tw-gradient-to: #f4f4f5 !important;
+}
+
+/* Text */
+html[data-theme="light"] .text-white {
+  color: #09090b !important;
+}
+html[data-theme="light"] .text-zinc-100,
+html[data-theme="light"] .text-zinc-200 {
+  color: #18181b !important;
+}
+html[data-theme="light"] .text-zinc-300 {
+  color: #3f3f46 !important;
+}
+html[data-theme="light"] .text-zinc-400 {
+  color: #52525b !important;
+}
+html[data-theme="light"] .text-zinc-500 {
+  color: #71717a !important;
+}
+
+/* Keep white text inside solid accent buttons */
+html[data-theme="light"] .bg-red-600,
+html[data-theme="light"] .bg-red-600 *,
+html[data-theme="light"] .hover\:bg-red-600:hover,
+html[data-theme="light"] .hover\:bg-red-600:hover * {
+  color: #ffffff !important;
+}
+
+/* Borders */
+html[data-theme="light"] .border-zinc-800,
+html[data-theme="light"] .border-zinc-800\/90,
+html[data-theme="light"] .border-zinc-800\/80,
+html[data-theme="light"] .border-zinc-900,
+html[data-theme="light"] .border-zinc-700 {
+  border-color: #e4e4e7 !important;
+}
+html[data-theme="light"] .divide-zinc-800\/70 > :not(:last-child) {
+  border-color: #e4e4e7 !important;
+}
+
+/* Red -> Orange Accents */
+html[data-theme="light"] .bg-red-600 {
+  background-color: #ea580c !important;
+}
+html[data-theme="light"] .hover\:bg-red-500:hover,
+html[data-theme="light"] .hover\:bg-red-600:hover {
+  background-color: #f97316 !important;
+}
+html[data-theme="light"] .text-red-500,
+html[data-theme="light"] .text-red-400,
+html[data-theme="light"] .text-red-300 {
+  color: #ea580c !important;
+}
+html[data-theme="light"] .hover\:text-red-500:hover,
+html[data-theme="light"] .hover\:text-red-400:hover {
+  color: #c2410c !important;
+}
+html[data-theme="light"] .bg-red-950\/40,
+html[data-theme="light"] .bg-red-950\/30,
+html[data-theme="light"] .bg-red-950\/20,
+html[data-theme="light"] .bg-red-600\/15,
+html[data-theme="light"] .bg-red-600\/20 {
+  background-color: #fff7ed !important;
+}
+html[data-theme="light"] .border-red-950\/60,
+html[data-theme="light"] .border-red-950\/50,
+html[data-theme="light"] .border-red-900\/60,
+html[data-theme="light"] .border-red-900\/50,
+html[data-theme="light"] .border-red-600\/50,
+html[data-theme="light"] .border-red-600\/40 {
+  border-color: #fed7aa !important;
+}
+html[data-theme="light"] .focus\:border-red-500:focus {
+  border-color: #ea580c !important;
+}

@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: toysoldier-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: toysoldier
+      POSTGRES_PASSWORD: toysoldier_dev_password
+      POSTGRES_DB: toysoldier
+    ports:
+      - "5433:5432"
+    volumes:
+      - toysoldier_pgdata:/var/lib/postgresql/data
+      - ./docker/00-auth-stub.sql:/docker-entrypoint-initdb.d/00-auth-stub.sql:ro
+      - ./supabase/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./supabase/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toysoldier -d toysoldier"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  toysoldier_pgdata:
