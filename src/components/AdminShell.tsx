@@ -11,13 +11,14 @@ import {
   Package,
   LayoutDashboard,
   BarChart3,
+  SlidersHorizontal,
   Menu,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-export type AdminNavSection = "dashboard" | "inventory" | "reports";
+export type AdminNavSection = "dashboard" | "inventory" | "reports" | "cms";
 
 const NAV_ITEMS: Array<{
   id: AdminNavSection;
@@ -27,6 +28,7 @@ const NAV_ITEMS: Array<{
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "inventory", label: "Inventory", icon: Package },
   { id: "reports", label: "Reports", icon: BarChart3 },
+  { id: "cms", label: "Site CMS", icon: SlidersHorizontal },
 ];
 
 interface AdminShellProps {

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Pencil,
   Trash2,
@@ -19,6 +19,8 @@ import {
   ArrowDown,
   ChevronLeft,
   ChevronRight,
+  Save,
+  CheckCircle2,
 } from "lucide-react";
 import { formatPHP } from "@/lib/format";
 import { isNewArrival } from "@/lib/arrival";
@@ -28,6 +30,7 @@ import {
   type Order,
   type OrderStatus,
   type Product,
+  type SiteSettings,
 } from "@/lib/types";
 
 interface InventoryDashboardProps {
@@ -35,6 +38,7 @@ interface InventoryDashboardProps {
   authMode: "supabase" | "local";
   initialProducts: Product[];
   initialOrders: Order[];
+  initialSettings: SiteSettings;
 }
 
 const ORDER_STATUSES: OrderStatus[] = [
@@ -49,7 +53,12 @@ type SortKey = "sku" | "name" | "category" | "price" | "stock" | "is_active";
 type SortDir = "asc" | "desc";
 
 function parseTab(param: string | null): AdminNavSection {
-  if (param === "inventory" || param === "reports" || param === "dashboard") {
+  if (
+    param === "inventory" ||
+    param === "reports" ||
+    param === "dashboard" ||
+    param === "cms"
+  ) {
     return param;
   }
   return "dashboard";
@@ -60,13 +69,21 @@ export function InventoryDashboard({
   authMode,
   initialProducts,
   initialOrders,
+  initialSettings,
 }: InventoryDashboardProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [activeNav, setActiveNav] = useState<AdminNavSection>(() =>
     parseTab(searchParams.get("tab"))
   );
+
+  // Mini CMS state
+  const [cmsForm, setCmsForm] = useState<SiteSettings>(initialSettings);
+  const [cmsSaving, setCmsSaving] = useState(false);
+  const [cmsSaved, setCmsSaved] = useState(false);
+  const [cmsError, setCmsError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -217,12 +234,41 @@ export function InventoryDashboard({
     });
   };
 
+  const handleSaveCms = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCmsSaving(true);
+    setCmsSaved(false);
+    setCmsError(null);
+
+    try {
+      const res = await fetch("/api/site-settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cmsForm),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save site settings");
+      }
+      setCmsSaved(true);
+      router.refresh();
+    } catch (err) {
+      setCmsError(
+        err instanceof Error ? err.message : "Failed to save site settings"
+      );
+    } finally {
+      setCmsSaving(false);
+    }
+  };
+
   const sectionTitle =
     activeNav === "dashboard"
       ? "Dashboard"
       : activeNav === "inventory"
       ? "Inventory"
-      : "Reports";
+      : activeNav === "reports"
+      ? "Reports"
+      : "Site CMS";
 
   return (
     <AdminShell
@@ -795,6 +841,170 @@ export function InventoryDashboard({
                 </tbody>
               </table>
             )}
+          </div>
+        </div>
+      )}
+
+      {activeNav === "cms" && (
+        <div className="mx-auto max-w-3xl">
+          <div className="rounded-2xl border border-zinc-800 bg-[#0d0d11] p-6 sm:p-8">
+            <div className="mb-6 border-b border-zinc-800 pb-4">
+              <h2 className="text-xl font-black tracking-wide text-white uppercase">
+                Storefront Mini CMS
+              </h2>
+              <p className="mt-1 text-xs text-zinc-400">
+                Customize your header logo, footer description, contact numbers,
+                and social media links.
+              </p>
+            </div>
+
+            {cmsError && (
+              <div className="mb-5 rounded-xl border border-red-500/50 bg-red-950/40 p-3.5 text-xs text-red-200">
+                {cmsError}
+              </div>
+            )}
+
+            {cmsSaved && (
+              <div className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-950/40 p-3.5 text-xs font-semibold text-emerald-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span>Site settings saved and published to the storefront.</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveCms} className="space-y-5">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
+                  Header Logo Image URL (Optional)
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="url"
+                    value={cmsForm.logo_url ?? ""}
+                    onChange={(e) =>
+                      setCmsForm({
+                        ...cmsForm,
+                        logo_url: e.target.value || null,
+                      })
+                    }
+                    placeholder="https://example.com/logo.png (leave blank for default icon)"
+                    className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-red-500 focus:outline-none"
+                  />
+                  {cmsForm.logo_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={cmsForm.logo_url}
+                      alt="Logo preview"
+                      className="h-10 w-10 rounded-lg border border-zinc-700 object-cover bg-zinc-950"
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
+                  Footer Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={cmsForm.footer_description}
+                  onChange={(e) =>
+                    setCmsForm({
+                      ...cmsForm,
+                      footer_description: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
+                    Landline Number
+                  </label>
+                  <input
+                    value={cmsForm.landline}
+                    onChange={(e) =>
+                      setCmsForm({ ...cmsForm, landline: e.target.value })
+                    }
+                    placeholder="(02) 8555-0192"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold tracking-wider text-zinc-400 uppercase">
+                    Mobile / Phone Number
+                  </label>
+                  <input
+                    value={cmsForm.mobile_phone}
+                    onChange={(e) =>
+                      setCmsForm({ ...cmsForm, mobile_phone: e.target.value })
+                    }
+                    placeholder="+63 917 555 0148"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+                <p className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
+                  Footer Social Media Links
+                </p>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-zinc-400">
+                    Facebook URL
+                  </label>
+                  <input
+                    type="url"
+                    value={cmsForm.facebook_url}
+                    onChange={(e) =>
+                      setCmsForm({ ...cmsForm, facebook_url: e.target.value })
+                    }
+                    placeholder="https://facebook.com/toysoldier"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-white focus:border-red-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-zinc-400">
+                    TikTok URL
+                  </label>
+                  <input
+                    type="url"
+                    value={cmsForm.tiktok_url}
+                    onChange={(e) =>
+                      setCmsForm({ ...cmsForm, tiktok_url: e.target.value })
+                    }
+                    placeholder="https://tiktok.com/@toysoldier"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-white focus:border-red-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-zinc-400">
+                    YouTube URL
+                  </label>
+                  <input
+                    type="url"
+                    value={cmsForm.youtube_url}
+                    onChange={(e) =>
+                      setCmsForm({ ...cmsForm, youtube_url: e.target.value })
+                    }
+                    placeholder="https://youtube.com/@toysoldier"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-white focus:border-red-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end border-t border-zinc-800 pt-5">
+                <button
+                  type="submit"
+                  disabled={cmsSaving}
+                  className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-6 py-2.5 text-xs font-bold tracking-wider uppercase text-white shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:bg-red-500 disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>{cmsSaving ? "Saving..." : "Save Site Settings"}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getOwnerBackend } from "@/lib/auth/owner-guard";
 import { normalizeProduct } from "@/lib/products";
+import { getSiteSettings } from "@/lib/site-settings";
 import { InventoryDashboard } from "@/components/InventoryDashboard";
 import type { Order, Product } from "@/lib/types";
 
@@ -54,7 +55,7 @@ values ('${user.id}', '${user.email ?? ""}', 'Toy Soldier Owner');`}
   }
 
   if (backend.mode === "supabase") {
-    const [productsRes, ordersRes] = await Promise.all([
+    const [productsRes, ordersRes, initialSettings] = await Promise.all([
       backend.supabase
         .from("products")
         .select("*")
@@ -64,6 +65,7 @@ values ('${user.id}', '${user.email ?? ""}', 'Toy Soldier Owner');`}
         .select("*")
         .order("created_at", { ascending: false })
         .limit(50),
+      getSiteSettings(),
     ]);
 
     const products: Product[] = (productsRes.data ?? []).map((p) =>
@@ -81,17 +83,19 @@ values ('${user.id}', '${user.email ?? ""}', 'Toy Soldier Owner');`}
         authMode="supabase"
         initialProducts={products}
         initialOrders={orders}
+        initialSettings={initialSettings}
       />
     );
   }
 
-  const [productsRes, ordersRes] = await Promise.all([
+  const [productsRes, ordersRes, initialSettings] = await Promise.all([
     backend.pool.query(
       `SELECT * FROM public.products ORDER BY created_at DESC`
     ),
     backend.pool.query(
       `SELECT * FROM public.orders ORDER BY created_at DESC LIMIT 50`
     ),
+    getSiteSettings(),
   ]);
 
   const products: Product[] = productsRes.rows.map((p) =>
@@ -109,6 +113,7 @@ values ('${user.id}', '${user.email ?? ""}', 'Toy Soldier Owner');`}
       authMode="local"
       initialProducts={products}
       initialOrders={orders}
+      initialSettings={initialSettings}
     />
   );
 }

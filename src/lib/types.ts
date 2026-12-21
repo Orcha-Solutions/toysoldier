@@ -55,3 +55,13 @@ export interface CartItem {
   product: Product;
   quantity: number;
 }
+
+export interface SiteSettings {
+  logo_url: string | null;
+  footer_description: string;
+  landline: string;
+  mobile_phone: string;
+  facebook_url: string;
+  tiktok_url: string;
+  youtube_url: string;
+}

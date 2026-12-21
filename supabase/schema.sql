@@ -214,3 +214,39 @@ begin
   return v_order_id;
 end;
 $$;
+
+-- 5. Site Settings (Mini CMS)
+create table if not exists public.site_settings (
+  id integer primary key default 1 check (id = 1),
+  logo_url text,
+  footer_description text not null default 'Precision airsoft rifles, gas blowback sidearms, HPA builds, and tactical gear. Stay mission-ready with our latest drops.',
+  landline text not null default '(02) 8555-0192',
+  mobile_phone text not null default '+63 917 555 0148',
+  facebook_url text not null default 'https://facebook.com',
+  tiktok_url text not null default 'https://tiktok.com',
+  youtube_url text not null default 'https://youtube.com',
+  updated_at timestamptz not null default now()
+);
+
+insert into public.site_settings (id) values (1) on conflict (id) do nothing;
+
+alter table public.site_settings enable row level security;
+
+create policy "Public can read site settings"
+  on public.site_settings
+  for select
+  to anon, authenticated
+  using (true);
+
+create policy "Owners can update site settings"
+  on public.site_settings
+  for update
+  to authenticated
+  using (public.is_store_owner())
+  with check (public.is_store_owner());
+
+create policy "Owners can insert site settings"
+  on public.site_settings
+  for insert
+  to authenticated
+  with check (public.is_store_owner());

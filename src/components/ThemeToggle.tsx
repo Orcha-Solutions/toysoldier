@@ -1,18 +1,30 @@
 "use client";
 
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 
+const emptySubscribe = () => () => {};
+
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
-  const isLight = theme === "light";
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  const isLight = mounted && theme === "light";
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      title={isLight ? "Switch to Black & Red Dark Mode" : "Switch to White & Orange Light Mode"}
+      title={
+        isLight
+          ? "Switch to Black & Red Dark Mode"
+          : "Switch to White & Orange Light Mode"
+      }
       className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-bold tracking-wider text-zinc-300 uppercase transition-colors hover:border-red-600/60 hover:text-white cursor-pointer"
     >
       {isLight ? (
