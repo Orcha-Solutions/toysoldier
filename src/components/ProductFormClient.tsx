@@ -17,6 +17,7 @@ import {
 import { AdminShell } from "@/components/AdminShell";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { isNewArrival, toDateInputValue } from "@/lib/arrival";
+import { getYouTubeEmbedUrl } from "@/lib/youtube";
 import {
   PRODUCT_CATEGORIES,
   type Product,
@@ -98,6 +99,7 @@ export function ProductFormClient({
   const [youtubeUrl, setYoutubeUrl] = useState(
     initialProduct?.youtube_url ?? ""
   );
+  const youtubeEmbedUrl = getYouTubeEmbedUrl(youtubeUrl);
 
   // Specs JSON list array
   const [specs, setSpecs] = useState<string[]>(initialProduct?.specs ?? []);
@@ -449,6 +451,26 @@ export function ProductFormClient({
                 placeholder="https://www.youtube.com/watch?v=..."
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:border-red-500 focus:outline-none"
               />
+              {youtubeEmbedUrl ? (
+                <div className="mt-3 overflow-hidden rounded-lg border border-zinc-800 bg-black">
+                  <div className="aspect-video w-full">
+                    <iframe
+                      src={youtubeEmbedUrl}
+                      title="YouTube video preview"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="h-full w-full border-0"
+                    />
+                  </div>
+                </div>
+              ) : (
+                youtubeUrl.trim() && (
+                  <p className="mt-2 text-xs text-amber-400">
+                    Enter a valid YouTube URL (e.g. youtube.com/watch?v=...,
+                    youtu.be/..., or /shorts/...).
+                  </p>
+                )
+              )}
             </div>
 
             {/* Specs JSON List Array */}
