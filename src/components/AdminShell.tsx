@@ -11,6 +11,7 @@ import {
   Package,
   LayoutDashboard,
   BarChart3,
+  Mail,
   SlidersHorizontal,
   Menu,
   X,
@@ -18,7 +19,12 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-export type AdminNavSection = "dashboard" | "inventory" | "reports" | "cms";
+export type AdminNavSection =
+  | "dashboard"
+  | "inventory"
+  | "reports"
+  | "emails"
+  | "cms";
 
 const NAV_ITEMS: Array<{
   id: AdminNavSection;
@@ -28,6 +34,7 @@ const NAV_ITEMS: Array<{
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "inventory", label: "Inventory", icon: Package },
   { id: "reports", label: "Reports", icon: BarChart3 },
+  { id: "emails", label: "Emails", icon: Mail },
   { id: "cms", label: "Site CMS", icon: SlidersHorizontal },
 ];
 

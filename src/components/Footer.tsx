@@ -7,13 +7,35 @@ import { useSiteSettings } from "@/components/SiteSettingsProvider";
 export function Footer() {
   const settings = useSiteSettings();
   const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [subscribeError, setSubscribeError] = useState<string | null>(null);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail("");
+    setSubmitting(true);
+    setSubscribeError(null);
+
+    try {
+      const res = await fetch("/api/subscribers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to subscribe");
+      }
+      setSubscribed(true);
+      setEmail("");
+    } catch (err) {
+      setSubscribeError(
+        err instanceof Error ? err.message : "Failed to subscribe"
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -143,11 +165,15 @@ export function Footer() {
                   </div>
                   <button
                     type="submit"
-                    className="rounded-lg bg-red-600 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-[0_0_16px_rgba(220,38,38,0.3)] transition-colors hover:bg-red-500 cursor-pointer"
+                    disabled={submitting}
+                    className="rounded-lg bg-red-600 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-[0_0_16px_rgba(220,38,38,0.3)] transition-colors hover:bg-red-500 disabled:opacity-50 cursor-pointer"
                   >
-                    Subscribe
+                    {submitting ? "Saving..." : "Subscribe"}
                   </button>
                 </form>
+              )}
+              {subscribeError && (
+                <p className="mt-2 text-xs text-red-400">{subscribeError}</p>
               )}
             </div>
           </div>

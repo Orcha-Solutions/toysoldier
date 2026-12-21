@@ -65,3 +65,9 @@ export interface SiteSettings {
   tiktok_url: string;
   youtube_url: string;
 }
+
+export interface EmailSubscriber {
+  id: string;
+  email: string;
+  created_at: string;
+}

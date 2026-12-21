@@ -9,7 +9,7 @@ import { getOwnerBackend } from "@/lib/auth/owner-guard";
 import { normalizeProduct } from "@/lib/products";
 import { getSiteSettings } from "@/lib/site-settings";
 import { InventoryDashboard } from "@/components/InventoryDashboard";
-import type { Order, Product } from "@/lib/types";
+import type { EmailSubscriber, Order, Product } from "@/lib/types";
 
 async function InventoryLoader() {
   await connection();
@@ -55,18 +55,23 @@ values ('${user.id}', '${user.email ?? ""}', 'Toy Soldier Owner');`}
   }
 
   if (backend.mode === "supabase") {
-    const [productsRes, ordersRes, initialSettings] = await Promise.all([
-      backend.supabase
-        .from("products")
-        .select("*")
-        .order("created_at", { ascending: false }),
-      backend.supabase
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50),
-      getSiteSettings(),
-    ]);
+    const [productsRes, ordersRes, subscribersRes, initialSettings] =
+      await Promise.all([
+        backend.supabase
+          .from("products")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        backend.supabase
+          .from("orders")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(50),
+        backend.supabase
+          .from("email_subscribers")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        getSiteSettings(),
+      ]);
 
     const products: Product[] = (productsRes.data ?? []).map((p) =>
       normalizeProduct(p as Record<string, unknown>)
@@ -77,26 +82,34 @@ values ('${user.id}', '${user.email ?? ""}', 'Toy Soldier Owner');`}
       total_amount: Number(o.total_amount),
     })) as Order[];
 
+    const subscribers: EmailSubscriber[] = (subscribersRes.data ??
+      []) as EmailSubscriber[];
+
     return (
       <InventoryDashboard
         ownerEmail={backend.email}
         authMode="supabase"
         initialProducts={products}
         initialOrders={orders}
+        initialSubscribers={subscribers}
         initialSettings={initialSettings}
       />
     );
   }
 
-  const [productsRes, ordersRes, initialSettings] = await Promise.all([
-    backend.pool.query(
-      `SELECT * FROM public.products ORDER BY created_at DESC`
-    ),
-    backend.pool.query(
-      `SELECT * FROM public.orders ORDER BY created_at DESC LIMIT 50`
-    ),
-    getSiteSettings(),
-  ]);
+  const [productsRes, ordersRes, subscribersRes, initialSettings] =
+    await Promise.all([
+      backend.pool.query(
+        `SELECT * FROM public.products ORDER BY created_at DESC`
+      ),
+      backend.pool.query(
+        `SELECT * FROM public.orders ORDER BY created_at DESC LIMIT 50`
+      ),
+      backend.pool.query(
+        `SELECT * FROM public.email_subscribers ORDER BY created_at DESC`
+      ),
+      getSiteSettings(),
+    ]);
 
   const products: Product[] = productsRes.rows.map((p) =>
     normalizeProduct(p as Record<string, unknown>)
@@ -107,12 +120,22 @@ values ('${user.id}', '${user.email ?? ""}', 'Toy Soldier Owner');`}
     total_amount: Number(o.total_amount),
   })) as Order[];
 
+  const subscribers: EmailSubscriber[] = subscribersRes.rows.map((s) => ({
+    id: String(s.id),
+    email: String(s.email),
+    created_at:
+      s.created_at instanceof Date
+        ? s.created_at.toISOString()
+        : String(s.created_at),
+  }));
+
   return (
     <InventoryDashboard
       ownerEmail={backend.email}
       authMode="local"
       initialProducts={products}
       initialOrders={orders}
+      initialSubscribers={subscribers}
       initialSettings={initialSettings}
     />
   );

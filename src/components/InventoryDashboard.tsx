@@ -21,12 +21,15 @@ import {
   ChevronRight,
   Save,
   CheckCircle2,
+  Mail,
+  Copy,
 } from "lucide-react";
 import { formatPHP } from "@/lib/format";
 import { isNewArrival } from "@/lib/arrival";
 import { AdminShell, type AdminNavSection } from "@/components/AdminShell";
 import {
   PRODUCT_CATEGORIES,
+  type EmailSubscriber,
   type Order,
   type OrderStatus,
   type Product,
@@ -38,6 +41,7 @@ interface InventoryDashboardProps {
   authMode: "supabase" | "local";
   initialProducts: Product[];
   initialOrders: Order[];
+  initialSubscribers: EmailSubscriber[];
   initialSettings: SiteSettings;
 }
 
@@ -57,6 +61,7 @@ function parseTab(param: string | null): AdminNavSection {
     param === "inventory" ||
     param === "reports" ||
     param === "dashboard" ||
+    param === "emails" ||
     param === "cms"
   ) {
     return param;
@@ -69,15 +74,27 @@ export function InventoryDashboard({
   authMode,
   initialProducts,
   initialOrders,
+  initialSubscribers,
   initialSettings,
 }: InventoryDashboardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [subscribers, setSubscribers] =
+    useState<EmailSubscriber[]>(initialSubscribers);
+  const [emailSearch, setEmailSearch] = useState("");
+  const [copiedEmails, setCopiedEmails] = useState(false);
   const [activeNav, setActiveNav] = useState<AdminNavSection>(() =>
     parseTab(searchParams.get("tab"))
   );
+
+  const handleSelectNav = (section: AdminNavSection) => {
+    setActiveNav(section);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `/admin/inventory?tab=${section}`);
+    }
+  };
 
   // Mini CMS state
   const [cmsForm, setCmsForm] = useState<SiteSettings>(initialSettings);
@@ -261,6 +278,30 @@ export function InventoryDashboard({
     }
   };
 
+  const filteredSubscribers = useMemo(() => {
+    const q = emailSearch.trim().toLowerCase();
+    if (!q) return subscribers;
+    return subscribers.filter((s) => s.email.toLowerCase().includes(q));
+  }, [subscribers, emailSearch]);
+
+  const handleDeleteSubscriber = async (sub: EmailSubscriber) => {
+    if (!confirm(`Remove "${sub.email}" from the email list?`)) return;
+    const res = await fetch(`/api/subscribers/${sub.id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setSubscribers((prev) => prev.filter((s) => s.id !== sub.id));
+    }
+  };
+
+  const handleCopyAllEmails = async () => {
+    const list = filteredSubscribers.map((s) => s.email).join(", ");
+    if (!list) return;
+    await navigator.clipboard.writeText(list);
+    setCopiedEmails(true);
+    setTimeout(() => setCopiedEmails(false), 2000);
+  };
+
   const sectionTitle =
     activeNav === "dashboard"
       ? "Dashboard"
@@ -268,6 +309,8 @@ export function InventoryDashboard({
       ? "Inventory"
       : activeNav === "reports"
       ? "Reports"
+      : activeNav === "emails"
+      ? "Emails"
       : "Site CMS";
 
   return (
@@ -277,7 +320,7 @@ export function InventoryDashboard({
       activeNav={activeNav}
       breadcrumb={`Toy Soldier / ${sectionTitle}`}
       title={sectionTitle}
-      onSelectNav={setActiveNav}
+      onSelectNav={handleSelectNav}
     >
       {activeNav === "dashboard" && (
         <div className="space-y-6">
@@ -334,7 +377,7 @@ export function InventoryDashboard({
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setActiveNav("reports")}
+                  onClick={() => handleSelectNav("reports")}
                   className="text-xs font-bold text-red-400 hover:text-red-300 cursor-pointer"
                 >
                   View Reports →
@@ -373,7 +416,7 @@ export function InventoryDashboard({
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setActiveNav("inventory")}
+                  onClick={() => handleSelectNav("inventory")}
                   className="text-xs font-bold text-red-400 hover:text-red-300 cursor-pointer"
                 >
                   Manage Inventory →
@@ -835,6 +878,81 @@ export function InventoryDashboard({
                             </option>
                           ))}
                         </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeNav === "emails" && (
+        <div className="space-y-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <input
+                value={emailSearch}
+                onChange={(e) => setEmailSearch(e.target.value)}
+                placeholder="Search subscriber emails..."
+                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2 pr-4 pl-9 text-sm text-white placeholder-zinc-500 focus:border-red-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-bold text-zinc-300 uppercase">
+                <Mail className="h-3.5 w-3.5 text-red-500" />
+                {subscribers.length} Subscribers
+              </span>
+              <button
+                type="button"
+                disabled={filteredSubscribers.length === 0}
+                onClick={handleCopyAllEmails}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-bold tracking-wider text-white uppercase hover:bg-red-500 disabled:opacity-40 cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>{copiedEmails ? "Copied!" : "Copy All"}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-zinc-800 bg-[#0d0d11]">
+            {filteredSubscribers.length === 0 ? (
+              <div className="py-14 text-center text-sm text-zinc-500">
+                No email subscribers yet.
+              </div>
+            ) : (
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-zinc-800 bg-zinc-950/80 text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
+                  <tr>
+                    <th className="px-5 py-3.5">Email Address</th>
+                    <th className="px-5 py-3.5">Subscribed Date</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800/70">
+                  {filteredSubscribers.map((sub) => (
+                    <tr
+                      key={sub.id}
+                      className="hover:bg-zinc-900/40 transition-colors"
+                    >
+                      <td className="px-5 py-3.5 font-medium text-white">
+                        {sub.email}
+                      </td>
+                      <td className="px-5 py-3.5 text-xs text-zinc-400">
+                        {sub.created_at.slice(0, 10)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSubscriber(sub)}
+                          className="rounded-lg border border-zinc-800 p-1.5 text-zinc-400 hover:border-red-600 hover:text-red-500 cursor-pointer"
+                          title="Remove subscriber"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </td>
                     </tr>
                   ))}

@@ -250,3 +250,30 @@ create policy "Owners can insert site settings"
   for insert
   to authenticated
   with check (public.is_store_owner());
+
+-- 6. Email Subscribers
+create table if not exists public.email_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  created_at timestamptz not null default now()
+);
+
+alter table public.email_subscribers enable row level security;
+
+create policy "Public can subscribe email"
+  on public.email_subscribers
+  for insert
+  to anon, authenticated
+  with check (true);
+
+create policy "Owners can view email subscribers"
+  on public.email_subscribers
+  for select
+  to authenticated
+  using (public.is_store_owner());
+
+create policy "Owners can delete email subscribers"
+  on public.email_subscribers
+  for delete
+  to authenticated
+  using (public.is_store_owner());
