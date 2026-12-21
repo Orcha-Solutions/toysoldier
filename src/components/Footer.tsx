@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Crosshair, Mail, CheckCircle2 } from "lucide-react";
+import { Crosshair, Mail, CheckCircle2, Phone, Smartphone } from "lucide-react";
 
 export function Footer() {
   const [email, setEmail] = useState("");
@@ -32,6 +32,18 @@ export function Footer() {
               Precision airsoft rifles, gas blowback sidearms, HPA builds, and
               tactical gear. Stay mission-ready with our latest drops.
             </p>
+
+            {/* Contact: Landline & Mobile Phone */}
+            <div className="mt-4 space-y-1.5 text-xs text-zinc-300">
+              <div className="flex items-center gap-2">
+                <Phone className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                <span>Landline: (02) 8555-0192</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Smartphone className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                <span>Phone: +63 917 555 0148</span>
+              </div>
+            </div>
 
             {/* Social Media: Facebook, TikTok, YouTube */}
             <div className="mt-5 flex items-center gap-3">
